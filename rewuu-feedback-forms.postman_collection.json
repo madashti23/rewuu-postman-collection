@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "a7f4c2d1-8b3e-4c6a-9d2f-1e5b7a9c3d41",
+    "name": "Rewuu Feedback Forms API",
+    "description": "Rewuu Feedback Forms is AI customer feedback software from Rewuu. This collection calls the Rewuu Feedback Forms REST API: list conversations, read one conversation, and send an event that starts a conversation for one of your published forms.\n\nEvery request is scoped to the business whose API key it carries. Set the collection variables `baseUrl` and `rewuuApiKey` (or import `rewuu-production.postman_environment.json` and fill the empty `rewuuApiKey` value). Create a key in Rewuu under Settings > Integrations > API keys at https://rewuu.com/dashboard/settings?section=integrations&view=keys. A read-only key can list and read conversations; a full-access key is needed to send events.\n\nDocs: https://rewuu.com/docs/api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{rewuuApiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://rewuu.com/api/rest/v1",
+      "type": "string"
+    },
+    {
+      "key": "rewuuApiKey",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Conversations",
+      "description": "Read the conversations customers had with a form.",
+      "item": [
+        {
+          "name": "List conversations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('body has data and next_cursor', function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('data');",
+                  "  pm.expect(body).to.have.property('next_cursor');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ],
+              "query": [
+                {
+                  "key": "form_id",
+                  "value": "",
+                  "description": "Only this form's conversations.",
+                  "disabled": true
+                },
+                {
+                  "key": "since",
+                  "value": "",
+                  "description": "Only conversations that reached the business at or after this date and time.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "How many conversations to return, 1 to 50. 20 if left out.",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "The next_cursor from the page before.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Conversations, newest first. Read-only keys and full-access keys can read them. A conversation the Rewuu inbox does not show is not returned, for example one the customer withdrew, one deleted or marked as junk, or one past its keeping."
+          },
+          "response": []
+        },
+        {
+          "name": "Get one conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}"
+              ]
+            },
+            "description": "One conversation, as the business reads it now: the questions the form asked, the customer's own answers, and the details the customer chose to share. If the customer edited an answer after the end, the conversation keeps its id and is returned as it is now."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "description": "Tell Rewuu that something happened, so a form can start a conversation.",
+      "item": [
+        {
+          "name": "Send an event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('body has started flag', function () {",
+                  "  var body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('started');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "A key of 1 to 128 visible ASCII characters, with no commas or spaces. Recommended on every call: a retry with the same key and body replays the recorded result instead of creating another event."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"form_id\": \"{{formId}}\",\n  \"type\": \"order.delivered\",\n  \"occurred_at\": \"2026-12-25T18:30:00+05:30\",\n  \"details\": {\n    \"order_id\": \"ORD-1001\"\n  },\n  \"customer\": {\n    \"reference\": \"customer-1001\"\n  },\n  \"references\": {\n    \"order_id\": \"ORD-1001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "description": "Tells Rewuu that something happened, such as a completed visit or a delivered order. The named form's rules decide whether a conversation starts. Send a full-access API key. When a conversation starts, the response carries the individual link for your system to send to the customer.\n\nThe link expires after 14 days or on the form's end date, whichever comes first, so check `expires_at` before sending it."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
